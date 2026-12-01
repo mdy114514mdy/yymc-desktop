@@ -6,8 +6,9 @@
 
 | 版本 | 文件 | 大小 | 直链 |
 |---|---|---|---|
-| **v1.0.1** | `YYMC.exe` | 238.9 MB | https://github.com/mdy114514mdy/yymc-desktop/releases/download/v1.0.1/YYMC.exe |
-| v1.0.1 | 整页（含更新记录） | — | https://github.com/mdy114514mdy/yymc-desktop/releases/tag/v1.0.1 |
+| **v1.0.2** | `YYMC.exe` | 238.9 MB | https://github.com/mdy114514mdy/yymc-desktop/releases/download/v1.0.2/YYMC.exe |
+| v1.0.2 | 整页（含更新记录） | — | https://github.com/mdy114514mdy/yymc-desktop/releases/tag/v1.0.2 |
+| v1.0.1 | `YYMC.exe`（旧版） | 238.9 MB | https://github.com/mdy114514mdy/yymc-desktop/releases/download/v1.0.1/YYMC.exe |
 | v1.0.0 | `YYMC.exe`（旧版） | 237.9 MB | https://github.com/mdy114514mdy/yymc-desktop/releases/download/v1.0.0/YYMC.exe |
 
 资源随仓库发布（`site/`，148 MB），克隆下来即可从零编译出成品。
@@ -61,7 +62,8 @@ curl -s -r 0-1023 -o NUL -w "%{http_code}\n" http://127.0.0.1:8099/game/OpusMC.v
 
 | 版本 | 变化 |
 |---|---|
-| **v1.0.1** | **修区块"永久毒化"**：看门狗把 20 秒无应答的区块记进毒名单后永久跳过（主线程也跳过），那块永远不建网格 → 能看穿地面看到洞穴。改为：识别页面停顿（间隔 >2.5 s 重置心跳）· 毒名单按 2/4/8/16/32 s 退避重试（最多 4 次）· 建成即清除 · 重启上限 3→8 · 退避用尽补空块 |
+| **v1.0.2** | **存档导出（双档位）+ 导入恢复玩家**：编辑世界新增「导出存档（.zip）」（原版 26.2 世界，电脑版可直接打开）与「导出·本站（.zip）」（原样备份，导入后缺口由引擎实时生成，和原存档行为一致）；导入原版存档时恢复玩家位置 / 背包 / 血量 / 饥饿 / 经验 / 药水效果；顺带修好「用存档开房间」的方块数据加载失败。包内游戏本体 50,896,595 B。 |
+| v1.0.1 | 修区块"永久毒化"**：看门狗把 20 秒无应答的区块记进毒名单后永久跳过（主线程也跳过），那块永远不建网格 → 能看穿地面看到洞穴。改为：识别页面停顿（间隔 >2.5 s 重置心跳）· 毒名单按 2/4/8/16/32 s 退避重试（最多 4 次）· 建成即清除 · 重启上限 3→8 · 退避用尽补空块 |
 | v1.0.0 | 首个单文件版 |
 
 ## 六、常见问题
