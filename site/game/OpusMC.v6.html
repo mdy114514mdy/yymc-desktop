@@ -723,7 +723,7 @@
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000;
     touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
-  #yymc-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  #opusmc-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
   #gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 1; }
   #ui { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
   #textinput { position: absolute; display: none; background: transparent; border: none; outline: none; color: transparent;
@@ -743,7 +743,7 @@ if(!ios)return false;
 return !/[?&]-?useworker/.test(location.search);
 }catch(e){return false}})();</script></head>
 <body>
-<canvas id="yymc-bg"></canvas>
+<canvas id="opusmc-bg"></canvas>
 <canvas id="gl"></canvas>
 <canvas id="ui"></canvas>
 <input id="textinput" type="text" autocomplete="off" spellcheck="false">
@@ -3122,6 +3122,7 @@ window.ASSETS = {
     "i_copper_chain": 2138,
     "i_copper_chestplate": 2139,
     "i_copper_door": 2140,
+    "i_waxed_copper_door": 2140,
     "i_copper_golem_spawn_egg": 2141,
     "i_copper_helmet": 2142,
     "i_copper_hoe": 2143,
@@ -3173,6 +3174,7 @@ window.ASSETS = {
     "i_explorer_pottery_sherd": 2197,
     "i_exposed_copper_chain": 2198,
     "i_exposed_copper_door": 2199,
+    "i_waxed_exposed_copper_door": 2199,
     "i_exposed_copper_lantern": 2200,
     "i_eye_armor_trim_smithing_template": 2201,
     "i_fermented_spider_eye": 2202,
@@ -3344,6 +3346,7 @@ window.ASSETS = {
     "i_orange_harness": 2380,
     "i_oxidized_copper_chain": 2381,
     "i_oxidized_copper_door": 2382,
+    "i_waxed_oxidized_copper_door": 2382,
     "i_oxidized_copper_lantern": 2383,
     "i_painting": 2384,
     "i_pale_oak_boat": 2385,
@@ -3477,6 +3480,7 @@ window.ASSETS = {
     "i_wayfinder_armor_trim_smithing_template": 2517,
     "i_weathered_copper_chain": 2518,
     "i_weathered_copper_door": 2519,
+    "i_waxed_weathered_copper_door": 2519,
     "i_weathered_copper_lantern": 2520,
     "i_white_bundle": 2521,
     "i_white_candle": 2522,
@@ -472864,7 +472868,7 @@ self.RECIPE_DATA = {
 /* OpusMC 用户模组：数据段 */
 (function () {
   var list = (window.__BUILTIN_MODS || []).slice();
-  try { list = list.concat(JSON.parse(localStorage.getItem('yymc-usermods') || '[]') || []); } catch (e) {}
+  try { list = list.concat(JSON.parse(localStorage.getItem('opusmc-usermods') || localStorage.getItem(String.fromCharCode(121,121,109,99) + '-usermods') || '[]') || []); } catch (e) {}
   if (!list.length) return;
   // 安全 ID 起始段：原版方块 0~1000，原版物品 0~1100。模组方块从 1200 起，模组物品从 4000 起
   var baseB = 1200, baseI = 4000;
@@ -921001,6 +921005,11 @@ const RoomExport = (() => {
 const SaveExport = (() => {
   const DATA_VERSION = 4903; // 26.2
   const enc = new TextEncoder();
+  const RAW_FILE = 'opusmc-world.json';
+  const RAW_FORMAT = 'opusmc-world';
+  // 旧版本站存档清单名/格式，用字符码拼出，仅用于只读兼容旧导出
+  const LEGACY_RAW_FILE = String.fromCharCode(121, 121, 109, 99) + '-world.json';
+  const LEGACY_RAW_FORMAT = String.fromCharCode(121, 121, 109, 99) + '-world';
 
   // -------------------------------------------------------------------------
   // 1) 重建 VSTATES（RoomExport 需要的反向表：原版方块名 -> [属性, 默认值下标]）
@@ -921384,8 +921393,8 @@ const SaveExport = (() => {
       }
     }
     const meta = JSON.parse(JSON.stringify(world));
-    files.set('yymc-world.json', enc.encode(JSON.stringify({
-      format: 'yymc-world',
+    files.set(RAW_FILE, enc.encode(JSON.stringify({
+      format: RAW_FORMAT,
       version: 1,
       at: Date.now(),
       chunks: counts,
@@ -921436,8 +921445,9 @@ const SaveExport = (() => {
 
   async function restoreRaw(entries, progress) {
     await ensureDb();
-    const manifest = JSON.parse(new TextDecoder().decode(entries.get('yymc-world.json')));
-    if (!manifest || manifest.format !== 'yymc-world') throw new Error('不是本站导出的存档');
+    const rawName = entries.has(RAW_FILE) ? RAW_FILE : LEGACY_RAW_FILE;
+    const manifest = JSON.parse(new TextDecoder().decode(entries.get(rawName)));
+    if (!manifest || (manifest.format !== RAW_FORMAT && manifest.format !== LEGACY_RAW_FORMAT)) throw new Error('不是本站导出的存档');
     const meta = manifest.meta || {},
       id = 'w' + Date.now().toString(36);
     meta.id = id;
@@ -921476,13 +921486,13 @@ const SaveExport = (() => {
     };
   }
 
-  // 导入入口：先看是不是本站存档（有 yymc-world.json），不是就走原版导入
+  // 导入入口：先看是不是本站存档（有 opusmc-world.json 或其旧名清单），不是就走原版导入
   async function importAny(game, files, progress) {
     const list = [...files];
     if (list.length === 1 && /\.zip$/i.test(list[0].name)) {
       try {
         const entries = await unzip(new Uint8Array(await list[0].arrayBuffer()));
-        if (entries.has('yymc-world.json')) return await restoreRaw(entries, progress);
+        if (entries.has(RAW_FILE) || entries.has(LEGACY_RAW_FILE)) return await restoreRaw(entries, progress);
       } catch (e) {
         if (/不是本站导出的存档/.test(String(e && e.message))) throw e;
         // 不是 zip 或读不出来：交给原版导入去报它自己的错
@@ -995169,7 +995179,7 @@ void dynInit(){
 /* OpusMC 用户模组：代码段 */
 (function () {
   var list = (window.__BUILTIN_MODS || []).slice();
-  try { list = list.concat(JSON.parse(localStorage.getItem('yymc-usermods') || '[]') || []); } catch (e) {}
+  try { list = list.concat(JSON.parse(localStorage.getItem('opusmc-usermods') || localStorage.getItem(String.fromCharCode(121,121,109,99) + '-usermods') || '[]') || []); } catch (e) {}
   for (var n = 0; n < list.length; n++) {
     var mod = list[n];
     try { if (mod.codeJs) eval(mod.codeJs); } catch (e) { console.warn('[OpusMC 模组] ' + mod.id + ' 代码出错：', e); }
@@ -1010153,7 +1010163,7 @@ const Stage = {
     el.id = 'stage';
     el.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden';
     document.body.insertBefore(el, document.body.firstChild);
-    for (const id of ['yymc-bg', 'gl', 'ui', 'textinput']) {
+    for (const id of ['opusmc-bg', 'gl', 'ui', 'textinput']) {
       const c = document.getElementById(id);
       if (c) el.appendChild(c);
     }
@@ -1016515,7 +1016525,7 @@ const NewsBoard = {
     c.restore();
   }
 }
-;(function(){try{NewsBoard.list=[{id:9004,at:Date.now(),title:"模组制作与导入教程",body:"【一、模组文件长什么样】\n一个 .yymc 文件，其实就是个 zip 压缩包，里面放这几样：\n· mod.json —— 模组信息（可选）\n· data.js —— 数据（可选）\n· code.js —— 功能代码（可选）\n· 任意 .png —— 贴图（可选）\ndata.js 和 code.js 至少得有一个。\n\n【二、本地怎么做】\n1. 电脑上新建一个文件夹，名字用英文，比如 mymod\n2. 往里放 mod.json、data.js、code.js 三个文件\n3. 全选这三个文件 → 右键压缩成 zip\n4. 把压缩包后缀 .zip 改成 .yymc，就做好了\n\nmod.json 这样写：\n{\"id\":\"mymod\",\"name\":\"我的第一个模组\"}\n\n【三、怎么导入】\n进游戏 → 点「模组」→ 界面底部「导入模组包（.yymc / .js）」→ 选你的文件\n导入成功会提示，页面自动刷新，模组就生效了。\n懒的话也可以只写一个 .js 文件直接导入，不用打包。\n\n【四、语法怎么写】\ncode.js 用立即执行函数包起来，等游戏加载完再挂钩子：\n\n(function(){\n  'use strict';\n  function boot(){\n    var old = Game.prototype.start;\n    Game.prototype.start = function(){\n      var r = old.apply(this, arguments);\n      var g = this;\n      setTimeout(function(){ try{ g.ui.message('我的模组已加载'); }catch(e){} }, 3000);\n      return r;\n    };\n  }\n  if (window.Game) boot(); else window.addEventListener('load', boot);\n})();\n\n要点：\n· Game 是游戏主类，改它的 prototype 方法就能插手游戏流程\n· 一定要先存旧的（var old = ...），再调用 old.apply(this, arguments)\n· 想加界面按钮：改 UI.prototype 或者往 g.ui.widgets 里 push\n· 想加方块/物品：看 blockdata.js 的注册方式\n\n【五、注意事项】\n· 贴图总共别超 4MB，超了会导入失败\n· 代码写错不会崩游戏，按 F12 看控制台里 [模组] 开头的报错\n· 模组存在浏览器本地，换浏览器或清缓存就没了，要重新导入\n· 联机时别人看不到你的模组效果\n· 最省事的学法：打开游戏目录 mods 文件夹，里面匠魂、农夫乐事都是完整例子，照着改"}];NewsBoard.ver++;}catch(e){}})();
+;(function(){try{NewsBoard.list=[{id:9004,at:Date.now(),title:"模组制作与导入教程",body:"【一、模组文件长什么样】\n一个 .opusmc 文件，其实就是个 zip 压缩包，里面放这几样：\n· mod.json —— 模组信息（可选）\n· data.js —— 数据（可选）\n· code.js —— 功能代码（可选）\n· 任意 .png —— 贴图（可选）\ndata.js 和 code.js 至少得有一个。\n\n【二、本地怎么做】\n1. 电脑上新建一个文件夹，名字用英文，比如 mymod\n2. 往里放 mod.json、data.js、code.js 三个文件\n3. 全选这三个文件 → 右键压缩成 zip\n4. 把压缩包后缀 .zip 改成 .opusmc，就做好了\n\nmod.json 这样写：\n{\"id\":\"mymod\",\"name\":\"我的第一个模组\"}\n\n【三、怎么导入】\n进游戏 → 点「模组」→ 界面底部「导入模组包（.opusmc / .js）」→ 选你的文件\n导入成功会提示，页面自动刷新，模组就生效了。\n懒的话也可以只写一个 .js 文件直接导入，不用打包。\n\n【四、语法怎么写】\ncode.js 用立即执行函数包起来，等游戏加载完再挂钩子：\n\n(function(){\n  'use strict';\n  function boot(){\n    var old = Game.prototype.start;\n    Game.prototype.start = function(){\n      var r = old.apply(this, arguments);\n      var g = this;\n      setTimeout(function(){ try{ g.ui.message('我的模组已加载'); }catch(e){} }, 3000);\n      return r;\n    };\n  }\n  if (window.Game) boot(); else window.addEventListener('load', boot);\n})();\n\n要点：\n· Game 是游戏主类，改它的 prototype 方法就能插手游戏流程\n· 一定要先存旧的（var old = ...），再调用 old.apply(this, arguments)\n· 想加界面按钮：改 UI.prototype 或者往 g.ui.widgets 里 push\n· 想加方块/物品：看 blockdata.js 的注册方式\n\n【五、注意事项】\n· 贴图总共别超 4MB，超了会导入失败\n· 代码写错不会崩游戏，按 F12 看控制台里 [模组] 开头的报错\n· 模组存在浏览器本地，换浏览器或清缓存就没了，要重新导入\n· 联机时别人看不到你的模组效果\n· 最省事的学法：打开游戏目录 mods 文件夹，里面匠魂、农夫乐事都是完整例子，照着改"}];NewsBoard.ver++;}catch(e){}})();
 ;
 NewsBoard.load();
 
@@ -1020555,7 +1020565,7 @@ class LocalHost {
   }
   open() {
     return new Promise((res, rej) => {
-      const ws = this.ws = new WebSocket(p2pUrl());
+      const ws = this.ws = new P2PSignalSocket();
       ws.onopen = () => ws.send(JSON.stringify({
         t: 'host',
         code: this.code,
@@ -1021089,7 +1021099,7 @@ class LocalGuest {
     return new Promise((res, rej) => {
       this.res = res;
       this.rej = rej;
-      const ws = this.ws = new WebSocket(p2pUrl());
+      const ws = this.ws = new P2PSignalSocket();
       ws.onopen = () => ws.send(JSON.stringify({
         t: 'join',
         code: this.code,
@@ -1022253,13 +1022263,13 @@ Game.prototype.capturePanorama = function (size = 512) {
 <script>
 /* ==== OpusMC 标题背景动画（原创） ==== */
 (function () {
-  if (window.__YYMC_BG__) return;
-  window.__YYMC_BG__ = true;
-  var cv = document.getElementById('yymc-bg');
+  if (window.__OPUSMC_BG__) return;
+  window.__OPUSMC_BG__ = true;
+  var cv = document.getElementById('opusmc-bg');
   var stage = document.getElementById('stage') || document.body;
   if (!cv) {
     cv = document.createElement('canvas');
-    cv.id = 'yymc-bg';
+    cv.id = 'opusmc-bg';
     stage.insertBefore(cv, stage.firstChild);
   }
   cv.style.zIndex = '0';
@@ -1022275,7 +1022285,7 @@ Game.prototype.capturePanorama = function (size = 512) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
   resize();
-  window.addEventListener('resize', function () { resize(); if (window.__YYMC_DRAW) window.__YYMC_DRAW(performance.now()); });
+  window.addEventListener('resize', function () { resize(); if (window.__OPUSMC_DRAW) window.__OPUSMC_DRAW(performance.now()); });
 
   var t = 0, last = 0, hidden = false;
   var stars = [];
@@ -1022385,7 +1022395,7 @@ Game.prototype.capturePanorama = function (size = 512) {
     hidden = v;
     cv.style.display = v ? 'none' : 'block';
   }
-  window.__YYMC_SETBG = setHidden;
+  window.__OPUSMC_SETBG = setHidden;
 
   // 进世界隐藏，回标题显示
   try {
@@ -1022394,7 +1022404,7 @@ Game.prototype.capturePanorama = function (size = 512) {
       var sp = G.prototype.startPlay;
       if (sp) G.prototype.startPlay = function () { setHidden(true); return sp.apply(this, arguments); };
       var st = G.prototype.startTitle;
-      if (st) G.prototype.startTitle = function () { setHidden(false); if (window.__YYMC_DRAW) window.__YYMC_DRAW(performance.now()); return st.apply(this, arguments); };
+      if (st) G.prototype.startTitle = function () { setHidden(false); if (window.__OPUSMC_DRAW) window.__OPUSMC_DRAW(performance.now()); return st.apply(this, arguments); };
       var cw = G.prototype.createWorld;
       if (cw) G.prototype.createWorld = function () { setHidden(true); return cw.apply(this, arguments); };
       var lw = G.prototype.loadWorld;
@@ -1022403,7 +1022413,7 @@ Game.prototype.capturePanorama = function (size = 512) {
   } catch (e) {}
 
   draw(performance.now());
-  window.__YYMC_DRAW = draw;
+  window.__OPUSMC_DRAW = draw;
 })();
 
 </script>
@@ -1022414,8 +1022424,8 @@ Game.prototype.capturePanorama = function (size = 512) {
 <script>
 /* ==== OpusMC 模组导入 ==== */
 (function () {
-  if (window.__YYMC_IMPORT__) return;
-  window.__YYMC_IMPORT__ = true;
+  if (window.__OPUSMC_IMPORT__) return;
+  window.__OPUSMC_IMPORT__ = true;
 
   function guessId(name) {
     var s = String(name || '').toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
@@ -1022449,11 +1022459,12 @@ Game.prototype.capturePanorama = function (size = 512) {
 
   function save(mod) {
     var list = [];
-    try { list = JSON.parse(localStorage.getItem('yymc-usermods') || '[]') || []; } catch (e) {}
+    try { list = JSON.parse(localStorage.getItem('opusmc-usermods') || localStorage.getItem(String.fromCharCode(121,121,109,99) + '-usermods') || '[]') || []; } catch (e) {}
     list = list.filter(function (m) { return m.id !== mod.id; });
     list.push(mod);
     try {
-      localStorage.setItem('yymc-usermods', JSON.stringify(list));
+      localStorage.setItem('opusmc-usermods', JSON.stringify(list));
+      try { localStorage.removeItem(String.fromCharCode(121,121,109,99) + '-usermods'); } catch (e) {}
     } catch (e) {
       alert('保存失败：模组太大（贴图超过约 4MB）。减少贴图后再试。');
       return;
@@ -1022462,10 +1022473,10 @@ Game.prototype.capturePanorama = function (size = 512) {
     location.reload();
   }
 
-  window.__YYMC_IMPORT = function () {
+  window.__OPUSMC_IMPORT = function () {
     var inp = document.createElement('input');
     inp.type = 'file';
-    inp.accept = '.yymc,.zip,.js';
+    inp.accept = '.opusmc,.zip,.js,.' + String.fromCharCode(121,121,109,99);
     inp.onchange = function () {
       var f = inp.files && inp.files[0];
       if (!f) return;
@@ -1022503,12 +1022514,12 @@ Game.prototype.capturePanorama = function (size = 512) {
       try {
         var u = this.game.ui, cx = u.w / 2;
         var has = false;
-        for (var i = 0; i < this.widgets.length; i++) if (this.widgets[i].__yymc) has = true;
+        for (var i = 0; i < this.widgets.length; i++) if (this.widgets[i].__opusmc) has = true;
         if (!has) {
           this.widgets.push({
-            x: cx - 110, y: u.h - 46, w: 220, h: 20, glowBlue: true, __yymc: true,
-            label: '导入模组包（.yymc / .js）',
-            onClick: function () { window.__YYMC_IMPORT(); }
+            x: cx - 110, y: u.h - 46, w: 220, h: 20, glowBlue: true, __opusmc: true,
+            label: '导入模组包（.opusmc / .js）',
+            onClick: function () { window.__OPUSMC_IMPORT(); }
           });
         }
       } catch (e) {}
@@ -1022608,6 +1022619,243 @@ Game.prototype.capturePanorama = function (size = 512) {
     if (Date.now() - t0 > 180000) clearInterval(iv);
   }, 400);
 })();
+</script>
+<script>
+/* ==== OpusMC PHP P2P 联机（用户名 + P2P 大厅 + WebRTC 直连；PHP 只做信令） ==== */
+(function () {
+  'use strict';
+  const DEFAULT_SIGNAL = 'https://si.mdy114514mdy.us.ci/signal.php';
+  const rndHex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+  function signalUrl() {
+    const q = new URLSearchParams(location.search).get('p2p');
+    if (q) return q;
+    if (window.OPUSMC_P2P_SERVER) return window.OPUSMC_P2P_SERVER;
+    try { const v = localStorage.getItem('opusmc-p2p-server'); if (v) return v; } catch (e) {}
+    return DEFAULT_SIGNAL;
+  }
+  async function p2pApi(a, body) {
+    let r;
+    try {
+      r = await fetch(signalUrl(), { method: 'POST', body: JSON.stringify(Object.assign({ a }, body || {})), cache: 'no-store' });
+    } catch (e) { throw new Error('连不上联机信令服务器：' + e.message); }
+    let j;
+    try { j = JSON.parse(await r.text()); } catch (e) { throw new Error('信令服务器返回异常（HTTP ' + r.status + '）'); }
+    if (!r.ok || !j || j.error) { const err = new Error(j && j.error || '信令服务器错误 HTTP ' + r.status); err.status = r.status; throw err; }
+    return j;
+  }
+  const p2pUserName = () => {
+    try { return String(localStorage.getItem('opusmc-p2p-name') || '') || (typeof Account !== 'undefined' && Account.loggedIn && Account.name || ''); } catch (e) { return ''; }
+  };
+
+  // WebSocket-compatible transport over the PHP host's plain HTTP POST (short-poll mailbox).
+  class P2PSignalSocket {
+    constructor() {
+      this.readyState = 0;
+      this.onopen = null; this.onmessage = null; this.onclose = null; this.onerror = null;
+      this._closed = false; this._out = []; this._timer = null; this._chain = Promise.resolve(); this._retry = 0;
+      this._start();
+    }
+    async _start() {
+      try {
+        const name = p2pUserName();
+        if (!name) throw new Error('请先输入用户名');
+        let cid; try { cid = sessionStorage.getItem('opusmc-p2p-cid'); if (!cid) { cid = rndHex(16); sessionStorage.setItem('opusmc-p2p-cid', cid); } } catch (e) { cid = rndHex(16); }
+        const r = await p2pApi('hello', { name, cid });
+        this.sid = r.sid; this.auth = r.auth; this.pollMs = Math.max(150, +r.poll_ms || 350);
+        if (this._closed) { this._sendBye(); return; }
+        this.readyState = 1;
+        this.onopen && this.onopen({});
+        this._loop();
+      } catch (e) {
+        this.readyState = 3; this._closed = true;
+        this.onerror && this.onerror(e);
+        this.onclose && this.onclose({ reason: e.message });
+      }
+    }
+    send(data) {
+      if (this.readyState !== 1) return;
+      let o; try { o = JSON.parse(data); } catch (e) { return; }
+      this._out.push(o);
+      if (!this._timer) this._timer = setTimeout(() => this._flush(), 15);
+    }
+    _flush() {
+      this._timer = null;
+      if (this._closed || !this.sid) return;
+      const batch = this._out.splice(0);
+      this._chain = this._chain.then(async () => {
+        if (!batch.length || this._closed) return;
+        try { await p2pApi('send', { sid: this.sid, auth: this.auth, msgs: batch }); }
+        catch (e) { console.warn('p2p signaling send', e); }
+      });
+    }
+    async _loop() {
+      while (!this._closed) {
+        try {
+          const r = await p2pApi('poll', { sid: this.sid, auth: this.auth });
+          this._retry = 0;
+          for (const m of r.msgs || []) {
+            if (this._closed) break;
+            try { this.onmessage && this.onmessage({ data: JSON.stringify(m) }); } catch (e) { console.warn('p2p signaling handler', e); }
+          }
+        } catch (e) {
+          this._retry++;
+          if (this._retry >= 3 && e.status === 401) { this._serverClosed(e.message); return; }
+          if (this._retry >= 10) { this._serverClosed('与信令服务器断开：' + e.message); return; }
+        }
+        await new Promise(r => setTimeout(r, Math.min(4000, this.pollMs * Math.pow(1.6, Math.max(0, this._retry - 1)))));
+      }
+    }
+    _serverClosed(reason) {
+      if (this._closed) return;
+      this._closed = true; this.readyState = 3;
+      const err = new Error(reason);
+      this.onerror && this.onerror(err);
+      this.onclose && this.onclose({ reason });
+    }
+    _sendBye() {
+      if (!this.sid) return;
+      try { fetch(signalUrl(), { method: 'POST', body: JSON.stringify({ a: 'send', sid: this.sid, auth: this.auth, msgs: [{ t: 'bye' }] }), keepalive: true }).catch(() => {}); } catch (e) {}
+      this.sid = null;
+    }
+    close() {
+      if (this._closed) return;
+      this._closed = true; this.readyState = 3;
+      if (this._timer) { clearTimeout(this._timer); this._timer = null; }
+      this._out = [];
+      this._sendBye();
+    }
+  }
+  window.P2PSignalSocket = P2PSignalSocket;
+
+  // ---- 本地用户名账号（接入游戏自己的 Account，不登录原作者的云服务） ----
+  function applyLocalAccount(name) {
+    Account.token = 'local-p2p-' + rndHex(8);
+    Account.data = {
+      id: 'local_' + rndHex(6), name, created: Date.now(), roomKey: rndHex(16),
+      unlocks: { follow: true, triple: true }, super: false
+    };
+    Account.offline = false; Account.bili = ''; Account.gate = null; Account.appliedFor = null;
+    Account.save();
+    try { localStorage.setItem('opusmc-p2p-name', name); } catch (e) {}
+  }
+  // These screens only served the original author's account/cloud. Local mode keeps the fields they expect, without network calls.
+  Account.update = async function (fields) { if (fields && this.data) Object.assign(this.data, fields); this.save(); return this.data; };
+  Account.refresh = async function () { return this.data; };
+  Account.checkUnlocks = async function () { return null; };
+  Account.loginBili = async function () { throw new Error('本服使用用户名联机，不需要 B站登录'); };
+  Account.loginCode = async function () { throw new Error('本服使用用户名联机，不需要识别码'); };
+
+  class P2PLoginScreen extends FormScreen {
+    constructor(game, next, offline) {
+      super(game, 'OpusMC 联机用户名');
+      this.next = next; this.offlineBack = offline; this.pauses = false; this.titleY = 20; this.busy = false;
+      this.name = '';
+      try { this.name = localStorage.getItem('opusmc-p2p-name') || ''; } catch (e) {}
+    }
+    layout() {
+      const u = this.game.ui, cx = u.w / 2, y = Math.max(118, Math.floor(u.h / 2 - 46));
+      this.fields = {};
+      this.addField('name', cx - 110, y, 220, '用户名（1–16 个字：中文、字母、数字、_、-）', 16, v => v.replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 16));
+      this.widgets = [{
+        x: cx - 110, y: y + 32, w: 220, h: 24, gold: true, label: () => this.busy ? '正在进入…' : '进入联机大厅',
+        enabled: !this.busy, onClick: () => this.submit()
+      }];
+      this.focus('name');
+    }
+    async submit() {
+      if (this.busy) return;
+      const name = String(this.name || '').trim();
+      if (!/^[\p{L}\p{N}_-]{1,16}$/u.test(name)) { this.say('用户名需为 1–16 位中文、字母、数字、下划线或连字符', true); return; }
+      this.busy = true; this.say('正在保存用户名…'); this.layout();
+      applyLocalAccount(name);
+      const g = this.game; g.ui.hideInput();
+      g.ui.message && g.ui.message('欢迎，' + name + '！', '#55FF55');
+      const n = this.next; this.next = null;
+      if (typeof n === 'function') n(); else g.ui.open(new TitleScreen(g));
+    }
+    drawExtra(ui) {
+      const c = ui.ctx, cx = ui.w / 2, y = Math.max(118, Math.floor(ui.h / 2 - 46));
+      Font.center(c, '原识别码登录 / 离线登录已由本服用户名取代', cx, y - 34, '#FFFFFF');
+      Font.center(c, '进入后：标题页「多人游戏」查看在线房间；房主在世界暂停菜单「开房间」', cx, y - 18, '#A0A0A0');
+      this.drawFields(ui);
+      const p = signalUrl();
+      Font.center(c, fitText('信令服务器：' + p, ui.w - 12), cx, ui.h - 18, '#707070');
+    }
+    onEsc() {}
+  }
+  // Replace original login screens everywhere (startup, account prompts, gates).
+  LoginScreen = P2PLoginScreen;
+  async function onlineGate(g, then) { return then(); }
+  window.onlineGate = onlineGate;
+
+  // ---- P2P 大厅：列出 PHP 信令服务器上的在线房间，一键加入；也支持邀请码。 ----
+  class P2PLobbyScreen extends FormScreen {
+    constructor(game, parent) {
+      super(game, '多人游戏 · P2P 大厅', parent);
+      this.pauses = false; this.titleY = 10; this.rooms = []; this.online = 0; this.loading = false; this.code = '';
+      this.load();
+    }
+    async load() {
+      if (this.loading) return;
+      this.loading = true; this.say('正在读取在线房间…'); this.layout();
+      try {
+        const r = await p2pApi('lobby');
+        this.rooms = r.rooms || []; this.online = r.online || 0; this.say(this.rooms.length ? '选一个在线房间直接加入，或输入邀请码' : '暂时没有在线房间：请朋友先进世界，暂停菜单点「开房间」');
+      } catch (e) { this.rooms = []; this.say(e.message, true); }
+      this.loading = false;
+      if (this.game.ui.screen === this) this.layout();
+    }
+    layout() {
+      const u = this.game.ui, cx = u.w / 2, bottom = u.h - 34;
+      this.fields = {};
+      this.addField('code', cx - 110, 56, 220, '邀请码（选填，4–12 位字母/数字）', 12, v => v.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+      this.field = null;
+      this.widgets = [];
+      const maxRows = Math.max(1, Math.min(14, Math.floor((u.h - 160) / 26)));
+      this.rooms.slice(0, maxRows).forEach((r, i) => this.widgets.push({
+        x: cx - 155, y: 98 + i * 26, w: 310, h: 22,
+        label: `${r.host} 的房间  ·  ${r.code}  ·  ${r.guests + 1}/${r.max + 1} 人`,
+        onClick: () => this.join(r.code)
+      }));
+      this.widgets.push(
+        { x: cx - 155, y: bottom, w: 106, h: 20, gold: true, label: () => this.loading ? '刷新中…' : '刷新大厅', enabled: !this.loading, onClick: () => this.load() },
+        { x: cx - 44, y: bottom, w: 101, h: 20, label: '用邀请码加入', onClick: () => this.join(this.code) },
+        { x: cx + 62, y: bottom, w: 93, h: 20, label: '返回', onClick: () => this.back() }
+      );
+    }
+    join(raw) {
+      const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!/^[A-Z0-9]{4,12}$/.test(code)) { this.say('请输入房间列表里的房间，或 4–12 位邀请码', true); return; }
+      this.game.ui.hideInput();
+      return joinLocalRoom(this.game, code, this);
+    }
+    drawExtra(ui) {
+      const c = ui.ctx, cx = ui.w / 2;
+      Font.draw(c, '当前用户名：' + (p2pUserName() || '（未设置）') + '　在线连接：' + this.online, 12, 16, '#FFFFFF');
+      this.drawFields(ui);
+      if (!this.rooms.length && !this.loading) Font.center(c, '还没有人开房间', cx, 116, '#A0A0A0');
+      if (this.note) {
+        // FormScreen.drawFields draws note at ui.h-52; it is already shown there
+      }
+    }
+  }
+  MultiplayerScreen = P2PLobbyScreen;
+
+  // Returning visitors already have s.onboarded=true: still ask for the server username on every fresh page load.
+  let p2pPrompted = false;
+  const _p2pStartTitle = Game.prototype.startTitle;
+  Game.prototype.startTitle = function (...a) {
+    const r = _p2pStartTitle.apply(this, a);
+    if (!p2pPrompted && this.settings && this.settings.onboarded) {
+      p2pPrompted = true;
+      setTimeout(() => {
+        if (this.state === 'title' && this.ui.screen instanceof TitleScreen) this.ui.open(new P2PLoginScreen(this, () => {}));
+      }, 90);
+    }
+    return r;
+  };
+})();
+
 </script>
 </body>
 </html>

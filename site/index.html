@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b0f0c">
-<meta name="description" content="YYMC 横屏版 · 本地镜像">
-<title>YYMC 横屏版</title>
+<meta name="description" content="OpusMC 横屏版 · 本地镜像">
+<title>OpusMC 横屏版</title>
 <link rel="icon" href="favicon.svg">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -145,7 +145,7 @@
 </head>
 <body>
   <div id="stage">
-    <iframe id="game" title="YYMC 游戏" allow="fullscreen; autoplay; gamepad; microphone; camera"
+    <iframe id="game" title="OpusMC 游戏" allow="fullscreen; autoplay; gamepad; microphone; camera"
       allowfullscreen></iframe>
   </div>
 
@@ -176,28 +176,12 @@
   </div>
 
 <script>
-  // ---- 本地镜像：游戏本体在 ./game/ ----
-  // 原站此处的 iframe 指向 https://4mhm3sdsmh4v7.doubao.link/app/app_17j9fnmn4mj
-  // v2 = 62.9 MB（默认）：区块 worker 与音效事件表都内联了，地形多线程生成，不卡
-  // v1 = 50.1 MB（留档）：区块 worker 缺失，退回主线程网格化，掉帧明显
-  //   ?v=1     用 v1
-  //   ?rooms=1 走同源 /rooms 反代的联机版（serve.mjs 提供）
-  // GitHub Pages 版：只有 v2 本体 + 音效（纯静态，没有 /rooms 反代）
+  // ---- OpusMC 单文件版：游戏本体在 ./game/OpusMC.v6.html，纯本机静态资源 ----
   var GAME_URL = "game/OpusMC.v6.html";
 
-  // 本地跑时自动把联机/登录请求指向自带反代（serve.mjs 的 /rooms，会补 Origin: bilibili.com），
-  // 否则游戏直连 xz.honghemc.cn 会被服务端以“不允许从这个网页访问”拒掉。
+  // OpusMC P2P：只把启动参数原样传给游戏；PHP 信令地址由游戏客户端连接（可用 ?p2p= 覆盖）。
+  // 本机启动器只提供静态文件，不再注入 rooms 参数、不内置任何代理或隧道。
   var SEARCH = location.search;
-  var isLocalHost = location.hostname === 'localhost' ||
-                    /^127\./.test(location.hostname) ||
-                    location.hostname === '[::1]' ||
-                    /\.localhost$/.test(location.hostname);
-  // 联机/登录服务只认 Origin: bilibili.com，必须走反代：
-  //   本地 -> serve.mjs 的 /rooms；线上 -> 自建 Worker（改写 Origin）
-  var ROOMS_PROXY = isLocalHost ? (location.origin + '/rooms') : 'https://login.mdy114514mdy.us.ci';
-  if (!/[?&]rooms=/.test(SEARCH)) {
-    SEARCH += (SEARCH ? '&' : '?') + 'rooms=' + encodeURIComponent(ROOMS_PROXY);
-  }
   var iframe = document.getElementById("game");
   var bar = document.getElementById("bar");
   var boot = document.getElementById("boot");
