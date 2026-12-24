@@ -2,7 +2,9 @@
 
 把 OpusMC 网页版（Minecraft 自研引擎镜像）打成一个 **Windows exe**：双击后只在本机 `127.0.0.1` 起静态文件服务并自动用默认浏览器打开游戏。游戏本体、区块 worker、4849 个音效全部内嵌，不需要安装 Node，也不需要任何外置文件。
 
-> 本地构建：2026-12-24 已重新打包（含回访用户名提交修复 + `serverip.txt` 动态信令地址）。内嵌最新 mirror `d249524`（OpusMC 改名、存档兼容、涂蜡铜门图标补全、用户名登录 + PHP 信令 P2P 联机）。这是本地待测构建，未创建 GitHub Release；GitHub 上最新 Release 仍是旧的 v1.0.2。
+> **v1.1.0 已发布（2026-12-24）**：重新打包，含回访用户名提交修复 + `serverip.txt` 动态信令地址。内嵌最新 mirror `d249524`（OpusMC 改名、存档兼容、涂蜡铜门图标补全、用户名登录 + PHP 信令 P2P 联机）。
+>
+> 下载：[YYMC.exe](https://github.com/mdy114514mdy/yymc-desktop/releases/download/v1.1.0/YYMC.exe) · [Release 页面](https://github.com/mdy114514mdy/yymc-desktop/releases/tag/v1.1.0)。旧版 v1.0.0–v1.0.2 保留在 Releases。
 
 ## 运行
 
