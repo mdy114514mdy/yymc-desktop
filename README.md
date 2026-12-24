@@ -2,7 +2,7 @@
 
 把 OpusMC 网页版（Minecraft 自研引擎镜像）打成一个 **Windows exe**：双击后只在本机 `127.0.0.1` 起静态文件服务并自动用默认浏览器打开游戏。游戏本体、区块 worker、4849 个音效全部内嵌，不需要安装 Node，也不需要任何外置文件。
 
-> 本地构建：2026-12-23 已重新打包。内嵌最新 mirror（OpusMC 改名、存档兼容、涂蜡铜门图标补全、用户名登录 + PHP 信令 P2P 联机）。这是本地待测构建，未创建 GitHub Release；GitHub 上最新 Release 仍是旧的 v1.0.2。
+> 本地构建：2026-12-24 已重新打包（含回访用户名提交修复）。内嵌最新 mirror（OpusMC 改名、存档兼容、涂蜡铜门图标补全、用户名登录 + PHP 信令 P2P 联机）。这是本地待测构建，未创建 GitHub Release；GitHub 上最新 Release 仍是旧的 v1.0.2。
 
 ## 运行
 
@@ -45,8 +45,8 @@ node build.mjs
 
 本次产物实测：
 
-- `YYMC.exe`：**249,526,272 字节（238.0 MB）**，SHA-256 `48ed4df6846bf644b6ced1759b9bc49e77c13732f19cea75692880f5d9cfc54a`
-- 内嵌 4854 个文件 / 148.4 MB；`sea-prep.blob` 156,018,293 B；`dist/index.json` 448,243 B
+- `YYMC.exe`：**249,526,784 字节（238.0 MB）**，SHA-256 `e1384b11fb5afc44da02f6c9baa82e0204adf1e840f5bcc21814cf3af6d033e0`
+- 内嵌 4854 个文件 / 148.4 MB；`sea-prep.blob` 156,018,692 B；`dist/index.json` 448,243 B
 - 构建日志会出现 `warning: The signature seems corrupted!`，随后 `Injection done!`，退出码 0；这是给已签名 node.exe 追加数据的正常现象。
 
 ## 验证（启动后的 true EXE 实测）
@@ -64,7 +64,7 @@ curl -s -o NUL -w "%{http_code}\n" http://127.0.0.1:18099/rooms/p2p
 | 路径 | 结果 |
 |---|---|
 | `/`、`/index.html` | 200，8572 B，`<title>OpusMC 横屏版`，SHA-256 `db3940eb…` |
-| `/game/OpusMC.v6.html` | 200，50,886,717 B，SHA-256 `8455d1a2…`（与 mirror 同文件一致） |
+| `/game/OpusMC.v6.html` | 200，50,887,116 B，SHA-256 `e4b6215f…`（与 mirror 同文件一致） |
 | `/game/js/chunk_worker.js` | 200，11,093,031 B，SHA-256 `0a5d9384…` |
 | Range `bytes=1024` 读游戏本体 | 206，1024 B |
 | `/rooms/api/live`、`/rooms/p2p`、`/api/public` | 全部 404，无代理响应 |
