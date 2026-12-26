@@ -2,9 +2,9 @@
 
 把 OpusMC 网页版（Minecraft 自研引擎镜像）打成一个 **Windows exe**：双击后只在本机 `127.0.0.1` 起静态文件服务并自动用默认浏览器打开游戏。游戏本体、区块 worker、4849 个音效全部内嵌，不需要安装 Node，也不需要任何外置文件。
 
-> **v1.1.0 已发布（2026-12-24）**：重新打包，含回访用户名提交修复 + `serverip.txt` 动态信令地址。内嵌最新 mirror `d249524`（OpusMC 改名、存档兼容、涂蜡铜门图标补全、用户名登录 + PHP 信令 P2P 联机）。
+> **v1.1.1 已发布（2026-12-25）**：内嵌 mirror `05d69a9`，修复 Cloudflare 抖动下 `poll` 响应丢失导致房主/访客信令消息永久丢失、访客报“连接超时：房主的网络可能不通”的问题（seq/ack 保留未确认消息、客户端去重，握手超时 60 秒）。
 >
-> 下载：[YYMC.exe](https://github.com/mdy114514mdy/yymc-desktop/releases/download/v1.1.0/YYMC.exe) · [Release 页面](https://github.com/mdy114514mdy/yymc-desktop/releases/tag/v1.1.0)。旧版 v1.0.0–v1.0.2 保留在 Releases。
+> 下载：[YYMC.exe](https://github.com/mdy114514mdy/yymc-desktop/releases/download/v1.1.1/YYMC.exe) · [Release 页面](https://github.com/mdy114514mdy/yymc-desktop/releases/tag/v1.1.1)。旧版 v1.0.0–v1.1.0 保留在 Releases。
 
 ## 运行
 
@@ -49,9 +49,9 @@ node build.mjs
 
 本次产物实测：
 
-- `YYMC.exe`：**249,531,904 字节（238.0 MiB）**，SHA-256 `1cad353b868e4b0d5469359c43214b87724c9eed5727e1b9fc85bffa5d664af5`
+- `YYMC.exe`：**249,532,416 字节（238.0 MiB）**，SHA-256 `b89ec114f1d1ee11b14d04608175caf433a3c55937e431b4e7ec4843dd1acc49`
 - 内嵌 4854 个文件 / 148.4 MB；`sea-prep.blob` 156,023,809 B；`dist/index.json` 448,243 B（SHA-256 `77bfd406…`）；`dist/pack0..2.bin` 62,801,638 / 62,907,707 / 29,861,030 B
-- 内嵌 `site/game/OpusMC.v6.html`：**50,892,233 字节**，SHA-256 `c0174820e06b336c2d3a0ea067de988891cc6ad6dea7eb4ad37fd4188e41cf59`（与 mirror `d249524` 逐字节一致）
+- 内嵌 `site/game/OpusMC.v6.html`：**50,892,607 字节**，SHA-256 `183e1e7abe40ea2f8c2af3b0dd3628a607d720ea1f72c15fba585b54797bc048`（与 mirror `05d69a9` 逐字节一致）
 - 构建日志会出现 `warning: The signature seems corrupted!`，随后 `Injection done!`，退出码 0；这是给已签名 node.exe 追加数据的正常现象。
 
 ## 验证（启动后的 true EXE 实测）
@@ -69,7 +69,7 @@ curl -s -o NUL -w "%{http_code}\n" http://127.0.0.1:18099/rooms/p2p
 | 路径 | 结果 |
 |---|---|
 | `/`、`/index.html` | 200，8572 B，`<title>OpusMC 横屏版`，SHA-256 `db3940eb…` |
-| `/game/OpusMC.v6.html` | 200，50,892,233 B，SHA-256 `c0174820…`（与 mirror 同文件一致） |
+| `/game/OpusMC.v6.html` | 200，50,892,607 B，SHA-256 `183e1e7a…`（与 mirror 同文件一致） |
 | `/game/js/chunk_worker.js` | 200，11,093,031 B，SHA-256 `0a5d9384…` |
 | Range `bytes=1024` 读游戏本体 | 206，1024 B |
 | `/rooms/api/live`、`/rooms/p2p`、`/api/public` | 全部 404，无代理响应 |
