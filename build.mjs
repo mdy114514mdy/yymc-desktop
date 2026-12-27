@@ -143,11 +143,13 @@ console.log('复制 node.exe → YYMC.exe…');
 fs.copyFileSync(process.execPath, OUT_EXE);
 
 console.log('注入 blob…');
-const postject = path.join(HERE, 'node_modules', '.bin', process.platform === 'win32' ? 'postject.cmd' : 'postject');
-execFileSync(postject, [
-  OUT_EXE, 'NODE_SEA_BLOB', path.join(HERE, 'sea-prep.blob'),
+// 直接用当前 Node（process.execPath）跑 postject 的 cli.js；不要走 postject.cmd，
+// 否则 PATH 里的另一个 Node 版本可能因内存/堆设置差异在 150MB blob 上 OOM。
+const postject = path.join(HERE, 'node_modules', 'postject', 'dist', 'cli.js');
+execFileSync(process.execPath, [
+  postject, OUT_EXE, 'NODE_SEA_BLOB', path.join(HERE, 'sea-prep.blob'),
   '--sentinel-fuse', 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2',
-], { stdio: 'inherit', cwd: HERE, shell: process.platform === 'win32' });
+], { stdio: 'inherit', cwd: HERE });
 
 const exeSize = fs.statSync(OUT_EXE).size;
 console.log('');
